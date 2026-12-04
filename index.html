@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CanopyGuard | Understanding & Combating Global Deforestation</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Merriweather for editorial contrast -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Merriweather:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Merriweather', 'serif'],
+                    },
+                    colors: {
+                        forest: {
+                            50: '#f2f7f4',
+                            100: '#e1ece5',
+                            200: '#c3d9cc',
+                            300: '#98beaa',
+                            400: '#689d82',
+                            500: '#468064',
+                            600: '#34654e',
+                            700: '#2a513f',
+                            800: '#234134',
+                            900: '#1c352b',
+                            950: '#0f1e18',
+                        },
+                        earth: {
+                            50: '#faf8f5',
+                            100: '#f3efe6',
+                            200: '#e6decb',
+                            300: '#d5c5a7',
+                            400: '#c2a77f',
+                            500: '#b38e5f',
+                            600: '#a67b50',
+                            700: '#8a6243',
+                            800: '#71513b',
+                            900: '#5c4332',
+                        },
+                        amberAlert: '#d97706'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f2f7f4;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #468064;
+            border-radius: 5px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2a513f;
+        }
+
+        /* Scroll Reveal Animation Classes */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Before & After Slider Custom Styling */
+        .comparison-container {
+            position: relative;
+            overflow: hidden;
+            user-select: none;
+            touch-action: pan-y;
+        }
+        .comparison-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 50%;
+            overflow: hidden;
+        }
+        .comparison-handle {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 4px;
+            background: #ffffff;
+            cursor: ew-resize;
+            transform: translateX(-50%);
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+        }
+        .comparison-circle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 48px;
+            height: 48px;
+            background: #1c352b;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: transform 0.15s ease;
+        }
+        .comparison-handle:hover .comparison-circle,
+        .comparison-handle:active .comparison-circle {
+            transform: translate(-50%, -50%) scale(1.1);
+            background: #468064;
+        }
+
+        /* Custom Range Input for Calculator */
+        input[type="range"].eco-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"].eco-slider::-webkit-slider-runnable-track {
+            background: #c3d9cc;
+            height: 0.6rem;
+            border-radius: 999px;
+        }
+        input[type="range"].eco-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -6px;
+            background-color: #1c352b;
+            border: 3px solid #ffffff;
+            height: 1.4rem;
+            width: 1.4rem;
+            border-radius: 50%;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+            transition: background-color 0.2s, transform 0.2s;
+        }
+        input[type="range"].eco-slider::-webkit-slider-thumb:hover {
+            background-color: #468064;
+            transform: scale(1.15);
+        }
+    </style>
+</head>
+<body class="bg-earth-50 text-forest-950 font-sans antialiased selection:bg-forest-600 selection:text-white">
+
+    <!-- Toast Notification Container (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+    <!-- Navigation Bar -->
+    <header id="navbar" class="fixed top-0 left-0 right-0 z-40 transition-all duration-300 bg-forest-950/90 backdrop-blur-md border-b border-forest-800/60">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20">
+                <!-- Brand Logo -->
+                <a href="#" class="flex items-center gap-2.5 group">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-forest-400 to-forest-700 flex items-center justify-center text-white shadow-lg group-hover:scale-105 transition-transform">
+                        <i data-lucide="trees" class="w-6 h-6"></i>
+                    </div>
+                    <span class="font-serif font-bold text-xl sm:text-2xl tracking-tight text-white">Canopy<span class="text-forest-400">Guard</span></span>
+                </a>
+
+                <!-- Desktop Navigation -->
+                <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-forest-100">
+                    <a href="#live-impact" class="hover:text-forest-300 transition-colors">Live Impact</a>
+                    <a href="#causes" class="hover:text-forest-300 transition-colors">Primary Causes</a>
+                    <a href="#comparison" class="hover:text-forest-300 transition-colors">Visual Evidence</a>
+                    <a href="#calculator" class="hover:text-forest-300 transition-colors">Impact Calculator</a>
+                    <a href="#action" class="px-5 py-2.5 rounded-xl bg-forest-500 hover:bg-forest-400 text-white font-semibold shadow-md transition-all transform hover:-translate-y-0.5">Take Action</a>
+                </nav>
+
+                <!-- Mobile Menu Button -->
+                <button id="mobile-menu-btn" aria-label="Toggle Menu" class="md:hidden p-2.5 rounded-xl text-forest-100 hover:bg-forest-800 transition-colors">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Dropdown Navigation -->
+        <div id="mobile-menu" class="hidden md:hidden bg-forest-900 border-b border-forest-800 px-4 pt-2 pb-6 space-y-2">
+            <a href="#live-impact" class="mobile-link block px-4 py-3 rounded-xl text-forest-100 hover:bg-forest-800 font-medium">Live Impact</a>
+            <a href="#causes" class="mobile-link block px-4 py-3 rounded-xl text-forest-100 hover:bg-forest-800 font-medium">Primary Causes</a>
+            <a href="#comparison" class="mobile-link block px-4 py-3 rounded-xl text-forest-100 hover:bg-forest-800 font-medium">Visual Evidence</a>
+            <a href="#calculator" class="mobile-link block px-4 py-3 rounded-xl text-forest-100 hover:bg-forest-800 font-medium">Impact Calculator</a>
+            <a href="#action" class="mobile-link block px-4 py-3 rounded-xl bg-forest-500 text-white font-semibold text-center mt-2">Take Action Now</a>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="relative min-h-[92vh] flex items-center pt-20 overflow-hidden bg-forest-950">
+        <!-- Layered Background Visual with Fallback -->
+        <div class="absolute inset-0 z-0">
+            <img src="https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=2000&q=80" 
+                 onerror="this.onerror=null; this.src='https://placehold.co/1920x1080/1c352b/98beaa?text=Misty+Ancient+Forest+Canopy';" 
+                 alt="Misty dense green forest canopy" 
+                 class="w-full h-full object-cover opacity-40 scale-105 animate-[pulse_20s_ease-in-out_infinite]">
+            <div class="absolute inset-0 bg-gradient-to-r from-forest-950 via-forest-950/85 to-forest-950/40"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-forest-950 via-transparent to-forest-950/60"></div>
+        </div>
+
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+            <div class="max-w-3xl">
+                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-forest-800/80 border border-forest-600/50 text-forest-200 text-xs sm:text-sm font-medium mb-6 backdrop-blur-sm">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
+                    <span>Global Forest Watch • Critical Ecological Alert</span>
+                </div>
+
+                <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight mb-6">
+                    Every Minute, the Earth Loses <span class="text-transparent bg-clip-text bg-gradient-to-r from-forest-300 to-earth-300">27 Soccer Fields</span> of Forest.
+                </h1>
+
+                <p class="text-lg sm:text-xl text-forest-100/90 leading-relaxed mb-10 max-w-2xl">
+                    Forests shelter 80% of terrestrial biodiversity, regulate global rainfall, and absorb billions of tons of carbon dioxide. Explore the data behind deforestation and calculate how your actions can restore our planet's lungs.
+                </p>
+
+                <div class="flex flex-col sm:flex-row gap-4">
+                    <a href="#action" class="inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl bg-forest-500 hover:bg-forest-400 text-white font-semibold text-base sm:text-lg shadow-xl shadow-forest-950/50 transition-all transform hover:-translate-y-1">
+                        <span>Make Your Eco-Pledge</span>
+                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </a>
+                    <a href="#live-impact" class="inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl bg-white/10 hover:bg-white/15 text-white border border-white/20 backdrop-blur-md font-semibold text-base sm:text-lg transition-all">
+                        <i data-lucide="activity" class="w-5 h-5 text-forest-300"></i>
+                        <span>Explore Real-Time Data</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Real-Time / Interactive Deforestation Statistics Counter -->
+    <section id="live-impact" class="py-16 sm:py-24 bg-forest-900 text-white relative border-t border-forest-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between mb-12 gap-6 reveal">
+                <div>
+                    <span class="text-forest-300 font-semibold tracking-wider uppercase text-xs sm:text-sm">Live Ecological Telemetry</span>
+                    <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-2">The Cost of Inaction in Real Time</h2>
+                </div>
+                
+                <!-- Interactive Timeframe Toggle -->
+                <div class="bg-forest-950/70 p-1.5 rounded-2xl border border-forest-700/60 inline-flex flex-wrap gap-1 self-start">
+                    <button data-timeframe="session" class="stat-mode-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-forest-500 text-white transition-all">Since You Opened Page</button>
+                    <button data-timeframe="day" class="stat-mode-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-forest-200 hover:text-white transition-all">Today (24h)</button>
+                    <button data-timeframe="year" class="stat-mode-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-forest-200 hover:text-white transition-all">Annual Global Average</button>
+                </div>
+            </div>
+
+            <!-- 4 Stat Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 reveal">
+                <!-- Card 1: Hectares Lost -->
+                <div class="bg-forest-950/60 border border-forest-800 rounded-3xl p-6 sm:p-8 backdrop-blur-sm hover:border-forest-600 transition-all">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-400 flex items-center justify-center mb-5">
+                        <i data-lucide="axe" class="w-6 h-6"></i>
+                    </div>
+                    <div class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight font-mono" id="stat-hectares">0.00</div>
+                    <div class="text-forest-300 font-medium mt-1">Hectares of Forest Lost</div>
+                    <p class="text-xs text-forest-400 mt-3 leading-relaxed">Based on ~10 million hectares cleared globally each year (FAO).</p>
+                </div>
+
+                <!-- Card 2: Trees Felled -->
+                <div class="bg-forest-950/60 border border-forest-800 rounded-3xl p-6 sm:p-8 backdrop-blur-sm hover:border-forest-600 transition-all">
+                    <div class="w-12 h-12 rounded-2xl bg-earth-500/20 text-earth-300 flex items-center justify-center mb-5">
+                        <i data-lucide="tree-pine" class="w-6 h-6"></i>
+                    </div>
+                    <div class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight font-mono" id="stat-trees">0</div>
+                    <div class="text-forest-300 font-medium mt-1">Mature Trees Cut Down</div>
+                    <p class="text-xs text-forest-400 mt-3 leading-relaxed">Approximately 15 billion trees are felled worldwide annually.</p>
+                </div>
+
+                <!-- Card 3: CO2 Released -->
+                <div class="bg-forest-950/60 border border-forest-800 rounded-3xl p-6 sm:p-8 backdrop-blur-sm hover:border-forest-600 transition-all">
+                    <div class="w-12 h-12 rounded-2xl bg-red-500/15 text-red-400 flex items-center justify-center mb-5">
+                        <i data-lucide="cloud-fog" class="w-6 h-6"></i>
+                    </div>
+                    <div class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight font-mono" id="stat-co2">0.0</div>
+                    <div class="text-forest-300 font-medium mt-1">Metric Tons of CO₂ Released</div>
+                    <p class="text-xs text-forest-400 mt-3 leading-relaxed">Deforestation accounts for ~11% of global greenhouse gas emissions.</p>
+                </div>
+
+                <!-- Card 4: Species Threatened -->
+                <div class="bg-forest-950/60 border border-forest-800 rounded-3xl p-6 sm:p-8 backdrop-blur-sm hover:border-forest-600 transition-all">
+                    <div class="w-12 h-12 rounded-2xl bg-forest-500/20 text-forest-300 flex items-center justify-center mb-5">
+                        <i data-lucide="bird" class="w-6 h-6"></i>
+                    </div>
+                    <div class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight font-mono" id="stat-species">0</div>
+                    <div class="text-forest-300 font-medium mt-1">Species Habitats Disrupted</div>
+                    <p class="text-xs text-forest-400 mt-3 leading-relaxed">Over 28,000 species face extinction risk primarily due to habitat loss.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Major Causes of Deforestation (Interactive Tabs & Cards) -->
+    <section id="causes" class="py-20 sm:py-28 bg-earth-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-14 reveal">
+                <span class="text-forest-600 font-semibold tracking-wider uppercase text-xs sm:text-sm">Root Drivers</span>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold text-forest-950 mt-2">What Is Driving Global Forest Loss?</h2>
+                <p class="text-forest-800/80 mt-4 text-base sm:text-lg">
+                    Select each primary driver below to examine its global share, ecological consequences, and supply-chain realities.
+                </p>
+            </div>
+
+            <!-- Interactive Cause Selector Tabs -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-10 reveal" role="tablist">
+                <button onclick="selectCause('agriculture')" id="tab-agriculture" class="cause-tab active flex flex-col sm:flex-row items-center justify-center gap-3 p-4 sm:p-5 rounded-2xl border-2 border-forest-700 bg-forest-800 text-white font-semibold shadow-lg transition-all cursor-pointer">
+                    <i data-lucide="wheat" class="w-6 h-6 text-earth-300"></i>
+                    <span>Industrial Agriculture</span>
+                </button>
+                <button onclick="selectCause('logging')" id="tab-logging" class="cause-tab flex flex-col sm:flex-row items-center justify-center gap-3 p-4 sm:p-5 rounded-2xl border-2 border-earth-200 bg-white text-forest-900 hover:border-forest-400 font-semibold shadow-sm transition-all cursor-pointer">
+                    <i data-lucide="trees" class="w-6 h-6 text-forest-600"></i>
+                    <span>Commercial Logging</span>
+                </button>
+                <button onclick="selectCause('urbanization')" id="tab-urbanization" class="cause-tab flex flex-col sm:flex-row items-center justify-center gap-3 p-4 sm:p-5 rounded-2xl border-2 border-earth-200 bg-white text-forest-900 hover:border-forest-400 font-semibold shadow-sm transition-all cursor-pointer">
+                    <i data-lucide="building-2" class="w-6 h-6 text-forest-600"></i>
+                    <span>Urban Expansion</span>
+                </button>
+                <button onclick="selectCause('mining')" id="tab-mining" class="cause-tab flex flex-col sm:flex-row items-center justify-center gap-3 p-4 sm:p-5 rounded-2xl border-2 border-earth-200 bg-white text-forest-900 hover:border-forest-400 font-semibold shadow-sm transition-all cursor-pointer">
+                    <i data-lucide="pickaxe" class="w-6 h-6 text-forest-600"></i>
+                    <span>Resource Mining</span>
+                </button>
+            </div>
+
+            <!-- Dynamic Cause Detail Card -->
+            <div id="cause-display" class="bg-white rounded-3xl shadow-xl border border-earth-200/80 overflow-hidden reveal transition-all duration-300">
+                <div class="grid grid-cols-1 lg:grid-cols-12">
+                    <!-- Image Column -->
+                    <div class="lg:col-span-5 relative min-h-[280px] sm:min-h-[380px] bg-forest-900">
+                        <img id="cause-img" 
+                             src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=80" 
+                             onerror="this.onerror=null; this.src='https://placehold.co/800x600/2a513f/e6decb?text=Agricultural+Expansion';"
+                             alt="Agricultural land cleared near forest" 
+                             class="w-full h-full object-cover transition-opacity duration-300">
+                        <div class="absolute inset-0 bg-gradient-to-t from-forest-950/90 via-forest-950/20 to-transparent flex flex-col justify-end p-6 sm:p-8">
+                            <span id="cause-badge" class="inline-block w-fit px-3.5 py-1 rounded-full bg-amber-500 text-forest-950 font-bold text-xs uppercase tracking-wider mb-2">
+                                #1 Global Driver • 73% of Tropical Loss
+                            </span>
+                            <h3 id="cause-img-caption" class="text-white font-serif text-xl font-bold">Cattle Ranching, Soy & Palm Oil</h3>
+                        </div>
+                    </div>
+
+                    <!-- Content Column -->
+                    <div class="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-between">
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                                <h3 id="cause-title" class="font-serif text-2xl sm:text-3xl font-bold text-forest-950">Industrial Agriculture & Livestock</h3>
+                                <div class="px-4 py-1.5 rounded-xl bg-forest-100 text-forest-800 font-bold text-sm">
+                                    Impact Share: <span id="cause-percent">73%</span>
+                                </div>
+                            </div>
+
+                            <!-- Progress Bar Visual -->
+                            <div class="w-full h-2.5 bg-earth-100 rounded-full overflow-hidden mb-6">
+                                <div id="cause-bar" class="h-full bg-gradient-to-r from-forest-600 to-amber-500 rounded-full transition-all duration-500" style="width: 73%"></div>
+                            </div>
+
+                            <p id="cause-desc" class="text-forest-800 text-base sm:text-lg leading-relaxed mb-6">
+                                Large-scale commercial agriculture—primarily cattle grazing, soybean cultivation for animal feed, and oil palm plantations—is the single largest driver of tropical deforestation. Vast tracts of primary rainforest are slashed and burned to create pastureland and monoculture cash crops.
+                            </p>
+
+                            <!-- Key Facts List -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8" id="cause-facts">
+                                <div class="p-4 rounded-2xl bg-earth-50 border border-earth-200">
+                                    <div class="text-xs font-bold uppercase tracking-wider text-earth-700 mb-1">Primary Regions</div>
+                                    <div class="text-sm font-semibold text-forest-950">Amazon Basin, Cerrado, Borneo & Sumatra</div>
+                                </div>
+                                <div class="p-4 rounded-2xl bg-earth-50 border border-earth-200">
+                                    <div class="text-xs font-bold uppercase tracking-wider text-earth-700 mb-1">Ecological Toll</div>
+                                    <div class="text-sm font-semibold text-forest-950">Soil erosion, pesticide runoff & carbon release</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-5 border-t border-earth-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="flex items-center gap-2.5 text-sm font-medium text-forest-700">
+                                <i data-lucide="shield-check" class="w-5 h-5 text-forest-600 shrink-0"></i>
+                                <span id="cause-solution">Solution: Regenerative agroforestry & deforestation-free supply chains.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive "Before & After" Forest Loss Slider -->
+    <section id="comparison" class="py-20 sm:py-28 bg-forest-950 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between mb-12 gap-6 reveal">
+                <div class="max-w-2xl">
+                    <span class="text-forest-400 font-semibold tracking-wider uppercase text-xs sm:text-sm">Satellite & Canopy Perspective</span>
+                    <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-2">Witness the Transformation</h2>
+                    <p class="text-forest-200 mt-3 text-base sm:text-lg">
+                        Drag the slider across the frame to compare a thriving, intact primary rainforest ecosystem against the aftermath of clear-cut logging and land conversion.
+                    </p>
+                </div>
+                <div class="flex items-center gap-3 text-sm text-forest-300 bg-forest-900/80 px-4 py-2.5 rounded-2xl border border-forest-800">
+                    <i data-lucide="move-horizontal" class="w-5 h-5 text-forest-400"></i>
+                    <span>Drag slider left or right to compare</span>
+                </div>
+            </div>
+
+            <!-- Comparison Widget -->
+            <div class="reveal">
+                <div id="ba-container" class="comparison-container w-full h-[360px] sm:h-[480px] lg:h-[560px] rounded-3xl border-2 border-forest-700/80 shadow-2xl">
+                    <!-- AFTER Image (Bottom Layer: Cleared/Degraded Land) -->
+                    <div class="w-full h-full relative">
+                        <img src="https://images.unsplash.com/photo-1611273426858-450d8e3c9fce?auto=format&fit=crop&w=1800&q=80" 
+                             onerror="this.onerror=null; this.src='https://placehold.co/1600x900/5c4332/e6decb?text=AFTER:+Clear-Cut+Deforested+Terrain';"
+                             alt="Deforested barren landscape with tree stumps and smoke" 
+                             class="w-full h-full object-cover">
+                        <div class="absolute bottom-5 right-5 bg-red-950/90 border border-red-500/40 backdrop-blur-md px-4 py-2 rounded-xl text-right">
+                            <span class="block text-xs font-bold uppercase tracking-wider text-red-300">After Clear-Cutting</span>
+                            <span class="text-sm font-semibold text-white">0% Canopy • Soil Degradation</span>
+                        </div>
+                    </div>
+
+                    <!-- BEFORE Image (Top Clipped Layer: Lush Intact Forest) -->
+                    <div id="ba-overlay" class="comparison-overlay">
+                        <img id="ba-before-img" 
+                             src="https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1800&q=80" 
+                             onerror="this.onerror=null; this.src='https://placehold.co/1600x900/1c352b/98beaa?text=BEFORE:+Intact+Primary+Rainforest';"
+                             alt="Lush green old-growth forest with sunbeams" 
+                             class="h-full max-w-none object-cover">
+                        <div class="absolute bottom-5 left-5 bg-forest-950/90 border border-forest-400/40 backdrop-blur-md px-4 py-2 rounded-xl">
+                            <span class="block text-xs font-bold uppercase tracking-wider text-forest-300">Intact Old-Growth Forest</span>
+                            <span class="text-sm font-semibold text-white">100% Canopy • High Carbon Sink</span>
+                        </div>
+                    </div>
+
+                    <!-- Draggable Handle -->
+                    <div id="ba-handle" class="comparison-handle" role="slider" aria-label="Before and after forest comparison slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+                        <div class="comparison-circle">
+                            <i data-lucide="chevrons-left-right" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ecological Comparison Metrics Footer -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+                    <div class="bg-forest-900/60 border border-forest-800 rounded-2xl p-5 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs text-forest-400 uppercase font-semibold">Surface Temperature</div>
+                            <div class="text-lg font-bold text-white mt-0.5">+4.5°C Warmer When Cleared</div>
+                        </div>
+                        <i data-lucide="thermometer-sun" class="w-7 h-7 text-amber-400"></i>
+                    </div>
+                    <div class="bg-forest-900/60 border border-forest-800 rounded-2xl p-5 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs text-forest-400 uppercase font-semibold">Water Retention</div>
+                            <div class="text-lg font-bold text-white mt-0.5">-65% Rainfall Absorption</div>
+                        </div>
+                        <i data-lucide="droplets" class="w-7 h-7 text-sky-400"></i>
+                    </div>
+                    <div class="bg-forest-900/60 border border-forest-800 rounded-2xl p-5 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs text-forest-400 uppercase font-semibold">Carbon Storage</div>
+                            <div class="text-lg font-bold text-white mt-0.5">~200 Tons CO₂/ha Lost</div>
+                        </div>
+                        <i data-lucide="flame" class="w-7 h-7 text-red-400"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Carbon Footprint & Tree-Planting Impact Calculator -->
+    <section id="calculator" class="py-20 sm:py-28 bg-earth-100/70 border-y border-earth-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-14 reveal">
+                <span class="text-forest-600 font-semibold tracking-wider uppercase text-xs sm:text-sm">Interactive Estimator</span>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold text-forest-950 mt-2">Reforestation & Carbon Offset Calculator</h2>
+                <p class="text-forest-800/80 mt-4 text-base sm:text-lg">
+                    Adjust your lifestyle habits and tree-planting commitment below to see how your personal footprint compares to the carbon sequestered by restoring native forest.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch reveal">
+                <!-- Left Inputs Panel -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-10 shadow-lg border border-earth-200 flex flex-col justify-between space-y-8">
+                    <div>
+                        <h3 class="font-serif text-xl font-bold text-forest-950 mb-6 flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-forest-100 text-forest-700 flex items-center justify-center text-sm font-sans font-bold">1</span>
+                            Your Annual Lifestyle Inputs
+                        </h3>
+
+                        <!-- Slider 1: Paper & Wood Consumption -->
+                        <div class="mb-7">
+                            <div class="flex justify-between items-center mb-2">
+                                <label for="calc-paper" class="font-semibold text-forest-900 text-sm sm:text-base">Weekly Paper & Packaging Use</label>
+                                <span id="val-paper" class="px-3 py-1 rounded-lg bg-earth-100 text-earth-900 font-bold text-sm">Moderate (3 kg/wk)</span>
+                            </div>
+                            <input type="range" id="calc-paper" min="1" max="10" value="3" class="eco-slider w-full">
+                            <div class="flex justify-between text-xs text-forest-600 mt-1">
+                                <span>Minimal / Digital</span>
+                                <span>Average Household</span>
+                                <span>Heavy Packaging</span>
+                            </div>
+                        </div>
+
+                        <!-- Slider 2: Beef / High-Land-Use Diet -->
+                        <div class="mb-7">
+                            <div class="flex justify-between items-center mb-2">
+                                <label for="calc-diet" class="font-semibold text-forest-900 text-sm sm:text-base">Red Meat / Pasture-Heavy Meals per Week</label>
+                                <span id="val-diet" class="px-3 py-1 rounded-lg bg-earth-100 text-earth-900 font-bold text-sm">4 meals/wk</span>
+                            </div>
+                            <input type="range" id="calc-diet" min="0" max="14" value="4" class="eco-slider w-full">
+                            <div class="flex justify-between text-xs text-forest-600 mt-1">
+                                <span>Plant-Based (0)</span>
+                                <span>Balanced (4-6)</span>
+                                <span>Daily (14)</span>
+                            </div>
+                        </div>
+
+                        <!-- Slider 3: Commute / Energy Emissions -->
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <label for="calc-travel" class="font-semibold text-forest-900 text-sm sm:text-base">Weekly Driving / Commute Distance</label>
+                                <span id="val-travel" class="px-3 py-1 rounded-lg bg-earth-100 text-earth-900 font-bold text-sm">150 km/wk</span>
+                            </div>
+                            <input type="range" id="calc-travel" min="0" max="600" step="10" value="150" class="eco-slider w-full">
+                            <div class="flex justify-between text-xs text-forest-600 mt-1">
+                                <span>0 km (Walk/Transit)</span>
+                                <span>300 km</span>
+                                <span>600+ km</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reforestation Commitment Slider -->
+                    <div class="pt-6 border-t border-earth-200">
+                        <h3 class="font-serif text-xl font-bold text-forest-950 mb-4 flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-forest-600 text-white flex items-center justify-center text-sm font-sans font-bold">2</span>
+                            Your Reforestation Commitment
+                        </h3>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="calc-trees" class="font-semibold text-forest-900 text-sm sm:text-base">Native Trees Planted / Sponsored per Year</label>
+                            <span id="val-trees" class="px-3.5 py-1 rounded-lg bg-forest-700 text-white font-bold text-sm">50 Trees / yr</span>
+                        </div>
+                        <input type="range" id="calc-trees" min="0" max="500" step="5" value="50" class="eco-slider w-full">
+                        <p class="text-xs text-forest-700 mt-2">
+                            *One mature native tree absorbs an average of ~22 kg (48 lbs) of CO₂ annually over its active growth cycle.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right Results Dashboard -->
+                <div class="lg:col-span-5 bg-forest-900 text-white rounded-3xl p-6 sm:p-10 shadow-xl flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-forest-700/30 blur-2xl pointer-events-none"></div>
+
+                    <div>
+                        <span class="text-forest-300 text-xs font-bold uppercase tracking-wider">Annual Ecological Balance</span>
+                        <h3 class="font-serif text-2xl sm:text-3xl font-bold mt-1 mb-6">Your Impact Summary</h3>
+
+                        <!-- Metric Boxes -->
+                        <div class="space-y-4">
+                            <div class="bg-forest-950/70 border border-forest-800 rounded-2xl p-4 flex items-center justify-between">
+                                <div>
+                                    <div class="text-xs text-forest-300">Estimated Annual Footprint</div>
+                                    <div class="text-2xl font-extrabold text-earth-200 mt-0.5"><span id="res-footprint">2,450</span> kg CO₂</div>
+                                </div>
+                                <div class="w-11 h-11 rounded-xl bg-earth-500/20 text-earth-300 flex items-center justify-center">
+                                    <i data-lucide="footprints" class="w-6 h-6"></i>
+                                </div>
+                            </div>
+
+                            <div class="bg-forest-950/70 border border-forest-800 rounded-2xl p-4 flex items-center justify-between">
+                                <div>
+                                    <div class="text-xs text-forest-300">CO₂ Absorbed by Your Trees</div>
+                                    <div class="text-2xl font-extrabold text-forest-400 mt-0.5">+<span id="res-absorbed">1,100</span> kg CO₂</div>
+                                </div>
+                                <div class="w-11 h-11 rounded-xl bg-forest-500/20 text-forest-300 flex items-center justify-center">
+                                    <i data-lucide="sprout" class="w-6 h-6"></i>
+                                </div>
+                            </div>
+
+                            <div class="bg-forest-950/70 border border-forest-800 rounded-2xl p-4 flex items-center justify-between">
+                                <div>
+                                    <div class="text-xs text-forest-300">Forest Habitat Restored</div>
+                                    <div class="text-2xl font-extrabold text-white mt-0.5"><span id="res-area">312</span> m²</div>
+                                </div>
+                                <div class="w-11 h-11 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center">
+                                    <i data-lucide="map" class="w-6 h-6"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Offset Progress Bar -->
+                        <div class="mt-7">
+                            <div class="flex justify-between text-sm font-semibold mb-2">
+                                <span class="text-forest-200">Footprint Offset Ratio</span>
+                                <span id="res-offset-pct" class="text-forest-300">45%</span>
+                            </div>
+                            <div class="w-full h-3.5 bg-forest-950 rounded-full overflow-hidden p-0.5 border border-forest-700">
+                                <div id="res-offset-bar" class="h-full bg-gradient-to-r from-forest-400 to-emerald-300 rounded-full transition-all duration-300" style="width: 45%"></div>
+                            </div>
+                            <p id="res-advice" class="text-xs text-forest-200 mt-3 leading-relaxed">
+                                Planting 62 more trees per year—or reducing red meat by 2 meals weekly—would make your footprint 100% forest-neutral!
+                            </p>
+                        </div>
+                    </div>
+
+                    <button onclick="applyTreesToPledge()" class="mt-8 w-full py-3.5 px-6 rounded-2xl bg-forest-500 hover:bg-forest-400 text-white font-semibold shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        <span>Commit to Planting These Trees</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Actionable Steps & Interactive Pledge Checklist -->
+    <section id="action" class="py-20 sm:py-28 bg-earth-50">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-12 reveal">
+                <span class="text-forest-600 font-semibold tracking-wider uppercase text-xs sm:text-sm">Personal Stewardship</span>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold text-forest-950 mt-2">Your Daily Actions Protect Global Canopies</h2>
+                <p class="text-forest-800/80 mt-4 text-base sm:text-lg">
+                    Check off the sustainable habits you pledge to adopt. Track your commitment score and generate your personal CanopyGuard Guardian Certificate.
+                </p>
+            </div>
+
+            <!-- Pledge Progress Card -->
+            <div class="bg-white rounded-3xl shadow-xl border border-earth-200 p-6 sm:p-10 reveal">
+                <!-- Progress Header -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-6 border-b border-earth-200">
+                    <div>
+                        <div class="text-sm font-semibold text-forest-600">Your Guardian Commitment</div>
+                        <div class="text-2xl sm:text-3xl font-bold text-forest-950 mt-0.5">
+                            <span id="pledge-count">0</span> of <span id="pledge-total">6</span> Pledges Active
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="pledge-rank" class="px-4 py-2 rounded-xl bg-earth-100 text-earth-800 font-bold text-sm">
+                            Seedling Observer
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Interactive Checklist Items -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="pledge-list">
+                    <!-- Item 1 -->
+                    <label class="pledge-item group relative flex items-start gap-4 p-5 rounded-2xl border-2 border-earth-200 hover:border-forest-400 bg-earth-50/40 cursor-pointer transition-all select-none">
+                        <input type="checkbox" class="pledge-checkbox sr-only" data-points="15" value="FSC Certified Wood & Paper">
+                        <div class="check-box w-6 h-6 rounded-lg border-2 border-forest-400 flex items-center justify-center shrink-0 mt-0.5 transition-colors bg-white">
+                            <i data-lucide="check" class="w-4 h-4 text-white opacity-0 transition-opacity"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-forest-950 group-hover:text-forest-700 transition-colors">Choose FSC-Certified Products</div>
+                            <p class="text-xs sm:text-sm text-forest-700 mt-1">Buy timber, furniture, and paper bearing the Forest Stewardship Council (FSC) label.</p>
+                        </div>
+                    </label>
+
+                    <!-- Item 2 -->
+                    <label class="pledge-item group relative flex items-start gap-4 p-5 rounded-2xl border-2 border-earth-200 hover:border-forest-400 bg-earth-50/40 cursor-pointer transition-all select-none">
+                        <input type="checkbox" class="pledge-checkbox sr-only" data-points="20" value="Plant-Forward Diet">
+                        <div class="check-box w-6 h-6 rounded-lg border-2 border-forest-400 flex items-center justify-center shrink-0 mt-0.5 transition-colors bg-white">
+                            <i data-lucide="check" class="w-4 h-4 text-white opacity-0 transition-opacity"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-forest-950 group-hover:text-forest-700 transition-colors">Shift Toward Plant-Forward Meals</div>
+                            <p class="text-xs sm:text-sm text-forest-700 mt-1">Reduce beef and soy-fed meat consumption to relieve pasture pressure on tropical forests.</p>
+                        </div>
+                    </label>
+
+                    <!-- Item 3 -->
+                    <label class="pledge-item group relative flex items-start gap-4 p-5 rounded-2xl border-2 border-earth-200 hover:border-forest-400 bg-earth-50/40 cursor-pointer transition-all select-none">
+                        <input type="checkbox" class="pledge-checkbox sr-only" data-points="15" value="Sustainable Palm Oil">
+                        <div class="check-box w-6 h-6 rounded-lg border-2 border-forest-400 flex items-center justify-center shrink-0 mt-0.5 transition-colors bg-white">
+                            <i data-lucide="check" class="w-4 h-4 text-white opacity-0 transition-opacity"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-forest-950 group-hover:text-forest-700 transition-colors">Verify Sustainable Palm Oil (RSPO)</div>
+                            <p class="text-xs sm:text-sm text-forest-700 mt-1">Support brands committed to zero-deforestation and peatland protection in Southeast Asia.</p>
+                        </div>
+                    </label>
+
+                    <!-- Item 4 -->
+                    <label class="pledge-item group relative flex items-start gap-4 p-5 rounded-2xl border-2 border-earth-200 hover:border-forest-400 bg-earth-50/40 cursor-pointer transition-all select-none">
+                        <input type="checkbox" id="pledge-tree-checkbox" class="pledge-checkbox sr-only" data-points="20" value="Annual Tree Planting">
+                        <div class="check-box w-6 h-6 rounded-lg border-2 border-forest-400 flex items-center justify-center shrink-0 mt-0.5 transition-colors bg-white">
+                            <i data-lucide="check" class="w-4 h-4 text-white opacity-0 transition-opacity"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-forest-950 group-hover:text-forest-700 transition-colors">Fund Verified Native Reforestation</div>
+                            <p class="text-xs sm:text-sm text-forest-700 mt-1">Support community-led native tree planting initiatives rather than monoculture plantations.</p>
+                        </div>
+                    </label>
+
+                    <!-- Item 5 -->
+                    <label class="pledge-item group relative flex items-start gap-4 p-5 rounded-2xl border-2 border-earth-200 hover:border-forest-400 bg-earth-50/40 cursor-pointer transition-all select-none">
+                        <input type="checkbox" class="pledge-checkbox sr-only" data-points="15" value="Go Paperless & Recycle">
+                        <div class="check-box w-6 h-6 rounded-lg border-2 border-forest-400 flex items-center justify-center shrink-0 mt-0.5 transition-colors bg-white">
+                            <i data-lucide="check" class="w-4 h-4 text-white opacity-0 transition-opacity"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-forest-950 group-hover:text-forest-700 transition-colors">Go Digital & Maximize Paper Recycling</div>
+                            <p class="text-xs sm:text-sm text-forest-700 mt-1">Switch to digital billing and recycle cardboard—1 ton of recycled paper saves 17 mature trees.</p>
+                        </div>
+                    </label>
+
+                    <!-- Item 6 -->
+                    <label class="pledge-item group relative flex items-start gap-4 p-5 rounded-2xl border-2 border-earth-200 hover:border-forest-400 bg-earth-50/40 cursor-pointer transition-all select-none">
+                        <input type="checkbox" class="pledge-checkbox sr-only" data-points="15" value="Advocate for Forest Protection">
+                        <div class="check-box w-6 h-6 rounded-lg border-2 border-forest-400 flex items-center justify-center shrink-0 mt-0.5 transition-colors bg-white">
+                            <i data-lucide="check" class="w-4 h-4 text-white opacity-0 transition-opacity"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-forest-950 group-hover:text-forest-700 transition-colors">Champion Indigenous Land Rights</div>
+                            <p class="text-xs sm:text-sm text-forest-700 mt-1">Advocate for policies protecting Indigenous territories, which have 80% lower deforestation rates.</p>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Submit / Share Pledge Bar -->
+                <div class="mt-8 pt-6 border-t border-earth-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="flex items-center gap-3 w-full sm:w-auto">
+                        <input type="text" id="pledge-name" placeholder="Enter your name for your pledge..." class="w-full sm:w-72 px-4 py-3 rounded-xl border border-earth-300 bg-earth-50/60 text-forest-950 placeholder:text-forest-500 focus:outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-600/20 text-sm">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
+                        <button onclick="copyPledgeSummary()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-semibold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            <i data-lucide="share-2" class="w-4 h-4"></i>
+                            <span>Sign & Copy My Pledge</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dynamic Pledge Certificate Banner (Hidden until signed) -->
+                <div id="pledge-certificate" class="hidden mt-6 p-6 rounded-2xl bg-gradient-to-r from-forest-900 to-forest-800 text-white border border-forest-600 shadow-inner">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-forest-500/30 border border-forest-400/50 flex items-center justify-center shrink-0">
+                                <i data-lucide="award" class="w-7 h-7 text-earth-300"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs uppercase tracking-wider text-forest-300 font-bold">Official CanopyGuard Pledge Recorded</div>
+                                <h4 id="cert-title" class="font-serif text-lg sm:text-xl font-bold mt-0.5">Thank you, Forest Guardian!</h4>
+                                <p id="cert-desc" class="text-xs sm:text-sm text-forest-200 mt-1">You have committed to 0 sustainable forest-saving actions.</p>
+                            </div>
+                        </div>
+                        <button onclick="resetPledges()" class="text-xs text-forest-300 hover:text-white underline cursor-pointer">Reset Checklist</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-forest-950 text-forest-200 border-t border-forest-900 py-14">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-10 pb-10 border-b border-forest-900">
+                <div>
+                    <div class="flex items-center gap-2.5 mb-4">
+                        <div class="w-9 h-9 rounded-xl bg-forest-600 flex items-center justify-center text-white">
+                            <i data-lucide="trees" class="w-5 h-5"></i>
+                        </div>
+                        <span class="font-serif font-bold text-xl text-white">Canopy<span class="text-forest-400">Guard</span></span>
+                    </div>
+                    <p class="text-sm text-forest-400 leading-relaxed">
+                        An interactive educational initiative dedicated to raising awareness of global forest loss, ecological interdependence, and science-backed reforestation.
+                    </p>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-white text-sm uppercase tracking-wider mb-4">Explore Sections</h4>
+                    <ul class="space-y-2.5 text-sm text-forest-300">
+                        <li><a href="#live-impact" class="hover:text-white transition-colors">Real-Time Telemetry</a></li>
+                        <li><a href="#causes" class="hover:text-white transition-colors">Primary Drivers of Deforestation</a></li>
+                        <li><a href="#comparison" class="hover:text-white transition-colors">Before & After Canopy Comparison</a></li>
+                        <li><a href="#calculator" class="hover:text-white transition-colors">Carbon & Tree Offset Calculator</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-white text-sm uppercase tracking-wider mb-4">Data Methodology</h4>
+                    <p class="text-xs text-forest-400 leading-relaxed">
+                        Statistical models reference global forest assessments from the UN Food and Agriculture Organization (FAO), Global Forest Watch, and IPCC land-use emission benchmarks.
+                    </p>
+                </div>
+            </div>
+
+            <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-forest-500 gap-4">
+                <p>&copy; 2026 CanopyGuard Educational Portal. Built for planetary stewardship.</p>
+                <p>Protecting ancient canopies, one action at a time.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Interactive Application Logic -->
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // --------------------------------------------------------
+        // 1. Mobile Navigation Toggle
+        // --------------------------------------------------------
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const mobileLinks = document.querySelectorAll('.mobile-link');
+
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        mobileLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                mobileMenu.classList.add('hidden');
+            });
+        });
+
+        // --------------------------------------------------------
+        // 2. Scroll Reveal Animations (Intersection Observer)
+        // --------------------------------------------------------
+        const revealElements = document.querySelectorAll('.reveal');
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, { threshold: 0.12 });
+
+        revealElements.forEach(el => revealObserver.observe(el));
+
+        // --------------------------------------------------------
+        // 3. Real-Time / Interactive Deforestation Statistics
+        // --------------------------------------------------------
+        // Global annual rates:
+        // ~10,000,000 hectares / year => ~0.3171 hectares / sec
+        // ~15,000,000,000 trees / year => ~475.6 trees / sec
+        // ~4,800,000,000 tons CO2 / year => ~152.2 tons / sec
+        // ~135 species populations / day => ~0.00156 / sec
+        const RATES_PER_SEC = {
+            hectares: 0.3171,
+            trees: 475.65,
+            co2: 152.21,
+            species: 0.00156
+        };
+
+        let statMode = 'session'; // 'session' | 'day' | 'year'
+        const sessionStartTime = Date.now();
+
+        const elHectares = document.getElementById('stat-hectares');
+        const elTrees = document.getElementById('stat-trees');
+        const elCo2 = document.getElementById('stat-co2');
+        const elSpecies = document.getElementById('stat-species');
+        const statModeBtns = document.querySelectorAll('.stat-mode-btn');
+
+        statModeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                statModeBtns.forEach(b => {
+                    b.classList.remove('active', 'bg-forest-500', 'text-white');
+                    b.classList.add('text-forest-200');
+                });
+                btn.classList.add('active', 'bg-forest-500', 'text-white');
+                btn.classList.remove('text-forest-200');
+                statMode = btn.dataset.timeframe;
+                updateLiveStats();
+            });
+        });
+
+        function formatNumber(num, decimals = 0) {
+            return num.toLocaleString('en-US', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        function updateLiveStats() {
+            let elapsedSeconds = 0;
+
+            if (statMode === 'session') {
+                elapsedSeconds = (Date.now() - sessionStartTime) / 1000;
+                elHectares.textContent = formatNumber(elapsedSeconds * RATES_PER_SEC.hectares, 2);
+                elTrees.textContent = formatNumber(Math.floor(elapsedSeconds * RATES_PER_SEC.trees));
+                elCo2.textContent = formatNumber(elapsedSeconds * RATES_PER_SEC.co2, 1);
+                elSpecies.textContent = formatNumber(elapsedSeconds * RATES_PER_SEC.species, 3);
+            } else if (statMode === 'day') {
+                const now = new Date();
+                const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                elapsedSeconds = (now - startOfDay) / 1000;
+                elHectares.textContent = formatNumber(elapsedSeconds * RATES_PER_SEC.hectares, 1);
+                elTrees.textContent = formatNumber(Math.floor(elapsedSeconds * RATES_PER_SEC.trees));
+                elCo2.textContent = formatNumber(elapsedSeconds * RATES_PER_SEC.co2, 0);
+                elSpecies.textContent = formatNumber(elapsedSeconds * RATES_PER_SEC.species, 1);
+            } else if (statMode === 'year') {
+                elHectares.textContent = '10,000,000';
+                elTrees.textContent = '15.0 Billion';
+                elCo2.textContent = '4.8 Billion';
+                elSpecies.textContent = '28,000+';
+            }
+        }
+
+        setInterval(updateLiveStats, 100);
+        updateLiveStats();
+
+        // --------------------------------------------------------
+        // 4. Major Causes Interactive Tabs
+        // --------------------------------------------------------
+        const causesData = {
+            agriculture: {
+                title: 'Industrial Agriculture & Livestock',
+                percent: '73%',
+                barWidth: '73%',
+                badge: '#1 Global Driver • 73% of Tropical Loss',
+                img: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=80',
+                fallback: 'https://placehold.co/800x600/2a513f/e6decb?text=Industrial+Agriculture',
+                caption: 'Cattle Ranching, Soy & Palm Oil',
+                desc: 'Large-scale commercial agriculture—primarily cattle grazing, soybean cultivation for animal feed, and oil palm plantations—is the single largest driver of tropical deforestation. Vast tracts of primary rainforest are slashed and burned to create pastureland and monoculture cash crops.',
+                regions: 'Amazon Basin, Cerrado, Borneo & Sumatra',
+                toll: 'Soil erosion, pesticide runoff & massive carbon release',
+                solution: 'Solution: Regenerative agroforestry & verified deforestation-free supply chains.'
+            },
+            logging: {
+                title: 'Commercial Logging & Paper Pulp',
+                percent: '14%',
+                barWidth: '14%',
+                badge: '#2 Global Driver • Selective & Clear-Cut Logging',
+                img: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1000&q=80',
+                fallback: 'https://placehold.co/800x600/5c4332/e6decb?text=Commercial+Logging',
+                caption: 'Timber Extraction & Illegal Logging Roads',
+                desc: 'Timber harvesting for construction lumber, furniture, and paper pulp degrades millions of hectares annually. Even selective logging carves networks of access roads deep into intact forests, opening remote ecosystems to illegal poaching, fires, and further settlement.',
+                regions: 'Congo Basin, Southeast Asia, Boreal Taiga',
+                toll: 'Canopy fragmentation & loss of ancient carbon-dense trees',
+                solution: 'Solution: Strict FSC timber certification, recycled paper & enforcement against illegal logging.'
+            },
+            urbanization: {
+                title: 'Infrastructure & Urban Expansion',
+                percent: '8%',
+                barWidth: '8%',
+                badge: '#3 Global Driver • Roads, Dams & Cities',
+                img: 'https://images.unsplash.com/photo-1513828583688-c52646db42da?auto=format&fit=crop&w=1000&q=80',
+                fallback: 'https://placehold.co/800x600/234134/e6decb?text=Infrastructure+Expansion',
+                caption: 'Highways, Hydroelectric Dams & Sprawl',
+                desc: 'As global populations grow and urbanize, highways, railways, power grids, and sprawling suburbs cut directly through vital wildlife corridors. Mega-dams also flood vast forested river valleys, drowning ecosystems and releasing methane from submerged vegetation.',
+                regions: 'Pantanal, Mekong Basin & Peri-Urban Tropics',
+                toll: 'Wildlife corridor severance & urban heat-island intensification',
+                solution: 'Solution: Compact transit-oriented cities, wildlife overpasses & environmental impact mandates.'
+            },
+            mining: {
+                title: 'Resource & Mineral Mining',
+                percent: '5%',
+                barWidth: '5%',
+                badge: '#4 Global Driver • Gold, Coal & Critical Minerals',
+                img: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1000&q=80',
+                fallback: 'https://placehold.co/800x600/71513b/e6decb?text=Resource+Mining',
+                caption: 'Open-Pit Extraction & River Contamination',
+                desc: 'Demand for gold, bauxite, iron ore, and battery minerals drives open-pit clearing in sensitive forest watersheds. Artisanal and industrial mining strips topsoil completely and frequently contaminates forest rivers with mercury and heavy-metal tailings.',
+                regions: 'Guiana Shield, Madre de Dios (Peru) & Central Africa',
+                toll: 'Toxic watershed poisoning & permanent topsoil loss',
+                solution: 'Solution: Circular mineral recycling, mercury-free extraction & protected indigenous reserves.'
+            }
+        };
+
+        function selectCause(key) {
+            const data = causesData[key];
+            if (!data) return;
+
+            // Update Tab Button Styles
+            document.querySelectorAll('.cause-tab').forEach(tab => {
+                tab.classList.remove('active', 'border-forest-700', 'bg-forest-800', 'text-white', 'shadow-lg');
+                tab.classList.add('border-earth-200', 'bg-white', 'text-forest-900', 'shadow-sm');
+                const icon = tab.querySelector('svg');
+                if (icon) {
+                    icon.classList.remove('text-earth-300');
+                    icon.classList.add('text-forest-600');
+                }
+            });
+
+            const activeTab = document.getElementById(`tab-${key}`);
+            activeTab.classList.add('active', 'border-forest-700', 'bg-forest-800', 'text-white', 'shadow-lg');
+            activeTab.classList.remove('border-earth-200', 'bg-white', 'text-forest-900', 'shadow-sm');
+            const activeIcon = activeTab.querySelector('svg');
+            if (activeIcon) {
+                activeIcon.classList.remove('text-forest-600');
+                activeIcon.classList.add('text-earth-300');
+            }
+
+            // Update Card Content
+            const imgEl = document.getElementById('cause-img');
+            imgEl.onerror = function() {
+                this.onerror = null;
+                this.src = data.fallback;
+            };
+            imgEl.src = data.img;
+
+            document.getElementById('cause-badge').textContent = data.badge;
+            document.getElementById('cause-img-caption').textContent = data.caption;
+            document.getElementById('cause-title').textContent = data.title;
+            document.getElementById('cause-percent').textContent = data.percent;
+            document.getElementById('cause-bar').style.width = data.barWidth;
+            document.getElementById('cause-desc').textContent = data.desc;
+            document.getElementById('cause-solution').textContent = data.solution;
+
+            const factsContainer = document.getElementById('cause-facts');
+            factsContainer.innerHTML = `
+                <div class="p-4 rounded-2xl bg-earth-50 border border-earth-200">
+                    <div class="text-xs font-bold uppercase tracking-wider text-earth-700 mb-1">Primary Hotspots</div>
+                    <div class="text-sm font-semibold text-forest-950">${data.regions}</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-earth-50 border border-earth-200">
+                    <div class="text-xs font-bold uppercase tracking-wider text-earth-700 mb-1">Ecological Toll</div>
+                    <div class="text-sm font-semibold text-forest-950">${data.toll}</div>
+                </div>
+            `;
+        }
+
+        // --------------------------------------------------------
+        // 5. Before & After Forest Loss Comparison Slider
+        // --------------------------------------------------------
+        const baContainer = document.getElementById('ba-container');
+        const baOverlay = document.getElementById('ba-overlay');
+        const baHandle = document.getElementById('ba-handle');
+        const baBeforeImg = document.getElementById('ba-before-img');
+        let isDraggingSlider = false;
+        let currentSliderPct = 50;
+
+        function syncBeforeImageWidth() {
+            if (baContainer && baBeforeImg) {
+                baBeforeImg.style.width = `${baContainer.offsetWidth}px`;
+            }
+        }
+
+        function setSliderPosition(percentage) {
+            currentSliderPct = Math.max(2, Math.min(98, percentage));
+            baOverlay.style.width = `${currentSliderPct}%`;
+            baHandle.style.left = `${currentSliderPct}%`;
+            baHandle.setAttribute('aria-valuenow', Math.round(currentSliderPct));
+        }
+
+        function handleSliderMove(clientX) {
+            const rect = baContainer.getBoundingClientRect();
+            const offsetX = clientX - rect.left;
+            const pct = (offsetX / rect.width) * 100;
+            setSliderPosition(pct);
+        }
+
+        // Mouse events
+        baHandle.addEventListener('mousedown', () => { isDraggingSlider = true; });
+        baContainer.addEventListener('mousedown', (e) => {
+            isDraggingSlider = true;
+            handleSliderMove(e.clientX);
+        });
+        window.addEventListener('mouseup', () => { isDraggingSlider = false; });
+        window.addEventListener('mousemove', (e) => {
+            if (!isDraggingSlider) return;
+            handleSliderMove(e.clientX);
+        });
+
+        // Touch events for mobile/tablet
+        baHandle.addEventListener('touchstart', () => { isDraggingSlider = true; }, { passive: true });
+        baContainer.addEventListener('touchstart', (e) => {
+            isDraggingSlider = true;
+            if (e.touches.length > 0) handleSliderMove(e.touches[0].clientX);
+        }, { passive: true });
+        window.addEventListener('touchend', () => { isDraggingSlider = false; });
+        window.addEventListener('touchmove', (e) => {
+            if (!isDraggingSlider || e.touches.length === 0) return;
+            handleSliderMove(e.touches[0].clientX);
+        }, { passive: true });
+
+        // Keyboard accessibility for slider
+        baHandle.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') setSliderPosition(currentSliderPct - 4);
+            if (e.key === 'ArrowRight') setSliderPosition(currentSliderPct + 4);
+        });
+
+        window.addEventListener('resize', syncBeforeImageWidth);
+        window.addEventListener('load', () => {
+            syncBeforeImageWidth();
+            setSliderPosition(50);
+        });
+        syncBeforeImageWidth();
+
+        // --------------------------------------------------------
+        // 6. Carbon Footprint & Reforestation Calculator
+        // --------------------------------------------------------
+        const calcPaper = document.getElementById('calc-paper');
+        const calcDiet = document.getElementById('calc-diet');
+        const calcTravel = document.getElementById('calc-travel');
+        const calcTrees = document.getElementById('calc-trees');
+
+        function updateCalculator() {
+            const paperKgWeek = parseInt(calcPaper.value, 10);
+            const meatMealsWeek = parseInt(calcDiet.value, 10);
+            const travelKmWeek = parseInt(calcTravel.value, 10);
+            const treesPlanted = parseInt(calcTrees.value, 10);
+
+            // Update Input Labels
+            const paperLabel = paperKgWeek <= 2 ? 'Low' : paperKgWeek <= 5 ? 'Moderate' : 'High';
+            document.getElementById('val-paper').textContent = `${paperLabel} (${paperKgWeek} kg/wk)`;
+            document.getElementById('val-diet').textContent = `${meatMealsWeek} meals/wk`;
+            document.getElementById('val-travel').textContent = `${travelKmWeek} km/wk`;
+            document.getElementById('val-trees').textContent = `${treesPlanted} Trees / yr`;
+
+            // Calculate Annual CO2 Footprint (kg CO2/yr)
+            // Paper: ~1.8 kg CO2 per kg paper * 52 weeks
+            // Beef/Pasture-heavy meal: ~6.5 kg CO2e per meal * 52 weeks
+            // Driving: ~0.19 kg CO2 per km * 52 weeks
+            const annualPaperCo2 = paperKgWeek * 1.8 * 52;
+            const annualDietCo2 = meatMealsWeek * 6.5 * 52;
+            const annualTravelCo2 = travelKmWeek * 0.19 * 52;
+            const totalFootprint = Math.round(annualPaperCo2 + annualDietCo2 + annualTravelCo2);
+
+            // Calculate Tree Sequestration (~22 kg CO2 per tree/yr; ~6.25 m2 canopy per tree)
+            const totalAbsorbed = Math.round(treesPlanted * 22);
+            const habitatArea = Math.round(treesPlanted * 6.25);
+
+            // Offset Percentage
+            const rawPct = totalFootprint === 0 ? 100 : Math.round((totalAbsorbed / totalFootprint) * 100);
+            const clampedBarPct = Math.min(100, rawPct);
+
+            document.getElementById('res-footprint').textContent = formatNumber(totalFootprint);
+            document.getElementById('res-absorbed').textContent = formatNumber(totalAbsorbed);
+            document.getElementById('res-area').textContent = formatNumber(habitatArea);
+            document.getElementById('res-offset-pct').textContent = `${rawPct}%`;
+            document.getElementById('res-offset-bar').style.width = `${clampedBarPct}%`;
+
+            const adviceEl = document.getElementById('res-advice');
+            if (rawPct >= 100) {
+                adviceEl.textContent = `Incredible! Your reforestation commitment sequesters ${rawPct - 100}% MORE carbon than your selected annual footprint—making you forest-positive!`;
+            } else {
+                const deficitCo2 = totalFootprint - totalAbsorbed;
+                const treesNeeded = Math.ceil(deficitCo2 / 22);
+                adviceEl.textContent = `Planting ${treesNeeded} additional native trees per year would completely neutralize the remaining ${formatNumber(deficitCo2)} kg of your annual footprint.`;
+            }
+        }
+
+        [calcPaper, calcDiet, calcTravel, calcTrees].forEach(input => {
+            input.addEventListener('input', updateCalculator);
+        });
+        updateCalculator();
+
+        function applyTreesToPledge() {
+            const treeCheckbox = document.getElementById('pledge-tree-checkbox');
+            if (!treeCheckbox.checked) {
+                treeCheckbox.checked = true;
+                updatePledgeUI();
+            }
+            const treesVal = calcTrees.value;
+            showToast(`Added "${treesVal} Trees/yr Reforestation" to your Action Checklist!`);
+            document.getElementById('action').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // --------------------------------------------------------
+        // 7. Actionable Pledge Checklist & Custom Toast System
+        // --------------------------------------------------------
+        const pledgeCheckboxes = document.querySelectorAll('.pledge-checkbox');
+        const pledgeCountEl = document.getElementById('pledge-count');
+        const pledgeRankEl = document.getElementById('pledge-rank');
+
+        function updatePledgeUI() {
+            let checkedCount = 0;
+
+            pledgeCheckboxes.forEach(cb => {
+                const parentLabel = cb.closest('.pledge-item');
+                const box = parentLabel.querySelector('.check-box');
+                const checkIcon = box.querySelector('svg');
+
+                if (cb.checked) {
+                    checkedCount++;
+                    parentLabel.classList.add('border-forest-600', 'bg-forest-50');
+                    parentLabel.classList.remove('border-earth-200', 'bg-earth-50/40');
+                    box.classList.add('bg-forest-600', 'border-forest-600');
+                    box.classList.remove('bg-white');
+                    if (checkIcon) checkIcon.classList.remove('opacity-0');
+                } else {
+                    parentLabel.classList.remove('border-forest-600', 'bg-forest-50');
+                    parentLabel.classList.add('border-earth-200', 'bg-earth-50/40');
+                    box.classList.remove('bg-forest-600', 'border-forest-600');
+                    box.classList.add('bg-white');
+                    if (checkIcon) checkIcon.classList.add('opacity-0');
+                }
+            });
+
+            pledgeCountEl.textContent = checkedCount;
+
+            // Update Guardian Rank Badge
+            if (checkedCount === 0) {
+                pledgeRankEl.textContent = 'Seedling Observer';
+                pledgeRankEl.className = 'px-4 py-2 rounded-xl bg-earth-100 text-earth-800 font-bold text-sm';
+            } else if (checkedCount <= 2) {
+                pledgeRankEl.textContent = 'Sapling Protector';
+                pledgeRankEl.className = 'px-4 py-2 rounded-xl bg-forest-100 text-forest-800 font-bold text-sm';
+            } else if (checkedCount <= 4) {
+                pledgeRankEl.textContent = 'Canopy Advocate';
+                pledgeRankEl.className = 'px-4 py-2 rounded-xl bg-forest-600 text-white font-bold text-sm';
+            } else {
+                pledgeRankEl.textContent = 'Old-Growth Guardian';
+                pledgeRankEl.className = 'px-4 py-2 rounded-xl bg-gradient-to-r from-forest-700 to-earth-600 text-white font-bold text-sm shadow-md';
+            }
+        }
+
+        pledgeCheckboxes.forEach(cb => {
+            cb.addEventListener('change', updatePledgeUI);
+        });
+
+        function copyPledgeSummary() {
+            const selected = Array.from(pledgeCheckboxes)
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+
+            if (selected.length === 0) {
+                showToast('Please check at least one action pledge first!', 'warning');
+                return;
+            }
+
+            const rawName = document.getElementById('pledge-name').value.trim();
+            const guardianName = rawName || 'Forest Guardian';
+            const treesVal = calcTrees.value;
+
+            // Show Certificate Banner
+            const certBanner = document.getElementById('pledge-certificate');
+            document.getElementById('cert-title').textContent = `Thank you, ${guardianName}!`;
+            document.getElementById('cert-desc').textContent = `You have officially pledged ${selected.length} forest-saving actions (${selected.join(', ')}) and a goal of ${treesVal} trees/year.`;
+            certBanner.classList.remove('hidden');
+
+            // Copy Pledge Text to Clipboard via execCommand
+            const shareText = `I, ${guardianName}, just took the CanopyGuard Eco-Pledge! I am committing to ${selected.length} forest-protecting habits (${selected.join(', ')}) and planting ${treesVal} native trees this year to combat global deforestation.`;
+            const tempInput = document.createElement('textarea');
+            tempInput.value = shareText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast('Pledge signed & copied to your clipboard!');
+            } catch (err) {
+                showToast('Pledge recorded! Ready to share with your community.');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        function resetPledges() {
+            pledgeCheckboxes.forEach(cb => { cb.checked = false; });
+            document.getElementById('pledge-name').value = '';
+            document.getElementById('pledge-certificate').classList.add('hidden');
+            updatePledgeUI();
+            showToast('Pledge checklist has been reset.');
+        }
+
+        // Custom Non-Blocking Toast Notification (No alert() used)
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'warning' ? 'bg-amber-700 border-amber-500' : 'bg-forest-900 border-forest-500';
+            
+            toast.className = `pointer-events-auto flex items-center gap-3 px-5 py-3.5 rounded-2xl ${bgClass} border text-white text-sm font-medium shadow-2xl transform transition-all duration-300 translate-y-4 opacity-0`;
+            toast.innerHTML = `
+                <i data-lucide="${type === 'warning' ? 'alert-circle' : 'check-circle'}" class="w-5 h-5 text-forest-300 shrink-0"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-4', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
